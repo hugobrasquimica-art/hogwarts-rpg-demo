@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101a20"><title>Hogwarts RPG — Primeira Experiência</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a20;color:#f5ead5;font-family:Georgia,serif;touch-action:none}#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}.panel{background:linear-gradient(135deg,#17242bdc,#0d171bdc);border:1px solid #b99a5b88;border-radius:12px;box-shadow:0 5px 24px #0007;padding:9px 12px;backdrop-filter:blur(7px)}
+#brand{position:absolute;top:env(safe-area-inset-top,8px);left:10px;font-size:clamp(12px,2vw,18px);letter-spacing:2px;color:#e8d2a0}
+#stats{position:absolute;top:42px;left:10px;width:clamp(150px,23vw,230px);font:11px Arial,sans-serif}
+.stat{display:flex;align-items:center;gap:7px;margin:5px 0}.track{height:6px;flex:1;background:#ffffff25;border-radius:9px;overflow:hidden}.fill{height:100%;background:#c9a45d;width:100%}
+#mission{position:absolute;top:10px;right:10px;max-width:245px;font-size:12px;line-height:1.45}
+#clock{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font:12px Arial,sans-serif;white-space:nowrap}
+#message{position:absolute;left:50%;top:17%;transform:translateX(-50%);max-width:min(85vw,520px);text-align:center;font-size:clamp(13px,2.2vw,18px);line-height:1.45;opacity:0;transition:opacity .25s}
+#dialog{position:absolute;left:50%;bottom:14%;transform:translateX(-50%);width:min(520px,88vw);display:none;pointer-events:auto;text-align:center}
+#dialog p{font-size:14px;line-height:1.5;margin:6px 0 12px}
+#controls{position:absolute;inset:0;pointer-events:none}
+#stick{position:absolute;left:20px;bottom:25px;width:116px;height:116px;border-radius:50%;background:#ffffff18;border:1px solid #ffffff50;pointer-events:auto}
+#nub{position:absolute;left:34px;top:34px;width:46px;height:46px;border-radius:50%;background:#d9c18b99;border:1px solid #fff9}
+.actions{position:absolute;right:16px;bottom:20px;display:grid;grid-template-columns:repeat(2,62px);gap:9px;pointer-events:auto}
+button{border:1px solid #d5b87999;background:#17252ddd;color:#f8e8c7;border-radius:50%;width:60px;height:60px;font:bold 11px Arial,sans-serif;box-shadow:0 4px 12px #0008}
+button:active{background:#856b3e;transform:scale(.95)}#talk{grid-column:2}#zones{position:absolute;right:10px;top:105px;display:flex;flex-direction:column;gap:5px;pointer-events:auto}#zones button{width:auto;height:auto;border-radius:8px;padding:8px 10px;font-size:10px}
+#hint{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font:10px Arial;color:#fff9;text-align:center;width:45%;pointer-events:none}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse,#283d43ee,#071014f5);z-index:5;padding:22px;text-align:center}
+#start .card{max-width:470px}#start h1{font-size:clamp(25px,6vw,42px);color:#e5c98c;margin:0 0 8px}#start p{font:14px/1.6 Arial;color:#e5e0d3}#start button{width:auto;height:auto;border-radius:9px;padding:14px 25px;font-size:13px;margin-top:10px}
+@media(orientation:portrait){#start:after{content:"Dica: vire o celular para jogar em paisagem.";position:absolute;bottom:18px;font:12px Arial;color:#e6d3a8}#stats{top:40px}#mission{max-width:165px}#hint{width:38%}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body><div id="game"></div>
+<div id="hud">
+<div id="brand">HOGWARTS RPG <span style="font-size:9px;color:#bda978">• PRIMEIRA EXPERIÊNCIA</span></div>
+<div id="stats" class="panel">
+<div class="stat">❤️ Vitalidade <div class="track"><div id="health" class="fill"></div></div></div>
+<div class="stat">🍞 Fome <div class="track"><div id="hunger" class="fill"></div></div></div>
+<div class="stat">💧 Sede <div class="track"><div id="thirst" class="fill"></div></div></div>
+<div class="stat">⚡ Energia <div class="track"><div id="energy" class="fill"></div></div></div>
+</div>
+<div id="mission" class="panel"><b>✦ SUA PRIMEIRA NOITE</b><br><span id="quest">Explore os jardins e conheça alguém de Hogwarts.</span></div>
+<div id="clock" class="panel">☀️ 08:00 • Primavera • Céu limpo</div>
+<div id="message" class="panel"></div>
+<div id="dialog" class="panel"><b id="speaker">Estudante</b><p id="words"></p><button id="closeDialog">CONTINUAR</button></div>
+<div id="zones"><button data-zone="castle">🏰 CASTELO</button><button data-zone="grounds">🌳 JARDINS</button><button data-zone="village">🏘 HOGSMEADE</button></div>
+<div id="hint">Arraste o lado esquerdo para andar • arraste a tela para olhar</div>
+<div id="controls"><div id="stick"><div id="nub"></div></div><div class="actions"><button id="spell">✦ LUMOS</button><button id="run">CORRER</button><button id="talk">FALAR</button><button id="eat">COMER</button></div></div>
+</div>
+<div id="start"><div class="card"><h1>Hogwarts espera por você</h1><p>Uma primeira aventura 3D feita para celular. Explore o castelo, atravesse os jardins, conheça estudantes e experimente seu primeiro feitiço.</p><p>Use o controle esquerdo para caminhar e arraste a tela para girar a câmera. Recomendado jogar com o celular na horizontal.</p><button id="begin">ENTRAR EM HOGWARTS</button></div></div>
+<script type="module">
+import * as THREE from 'three';
+const mount=document.querySelector('#game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91a9ae);scene.fog=new THREE.Fog(0x91a9ae,48,150);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,260);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xc7e1ed,0x46513d,2.0));
+const sun=new THREE.DirectionalLight(0xffe1b2,2.2);sun.position.set(-35,55,25);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-65;sun.shadow.camera.right=65;sun.shadow.camera.top=65;sun.shadow.camera.bottom=-65;scene.add(sun);
+const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const stone=mat(0x777b78),darkStone=mat(0x4c5555),roof=mat(0x293c40),grass=mat(0x3f6548),path=mat(0x827e70),wood=mat(0x563d2c),gold=mat(0xc6a35d,.4,.45),water= new THREE.MeshStandardMaterial({color:0x376d79,roughness:.24,metalness:.15,transparent:true,opacity:.88});
+const box=(parent,x,y,z,sx,sy,sz,material)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o};
+const cylinder=(p,x,y,z,rt,rb,h,material,n=12)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),material);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o};
+const cone=(p,x,y,z,r,h,material,n=12)=>{const o=new THREE.Mesh(new THREE.ConeGeometry(r,h,n),material);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o};
+const sphere=(p,x,y,z,r,material)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),material);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o};
+const world=new THREE.Group();scene.add(world);let zone='castle',worldClock=8,weather='Céu limpo',lumos=false;
+function ground(){const g=new THREE.Mesh(new THREE.PlaneGeometry(190,190),grass);g.rotation.x=-Math.PI/2;g.receiveShadow=true;world.add(g);for(let i=0;i<70;i++){let x=(Math.random()-.5)*130,z=(Math.random()-.5)*130;let peb=box(world,x,.025,z,.25,.06,.3,mat(i%2?0x71805b:0x596e4b));peb.rotation.y=Math.random()*3}}
+function tower(x,z,h=18,r=4){cylinder(world,x,h/2,z,r,r,h,stone,14);cylinder(world,x,h+.12,z,r+.25,r+.25,.35,darkStone,14);cone(world,x,h+3,z,r*1.25,6,roof,14);for(let y=3;y<h-2;y+=3){for(let a=0;a<8;a++){let ang=a*Math.PI/4;let w=box(world,x+Math.cos(ang)*(r+.03),y,z+Math.sin(ang)*(r+.03),.45,1.05,.16,mat(0x25383e,.3));w.lookAt(x,y,z)}}}
+function castle(){box(world,0,4,0,35,8,23,stone);box(world,0,8.2,0,36,.5,24,darkStone);for(let x of [-14,-7,0,7,14]){box(world,x,7,0,2.8,14,3,stone);for(let z of [-8,8])box(world,x,7,z,2.8,14,3,stone)}
+tower(-15,-10,23,4);tower(15,-10,27,4.4);tower(-15,10,19,3.5);tower(15,10,22,3.8);tower(0,-11,31,4.6);
+for(let x=-12;x<=12;x+=4){box(world,x,10,-12,2.1,4,.8,darkStone);let win=box(world,x,10.3,-12.48,.8,2.2,.12,mat(0x263b48,.25));}
+box(world,0,1.8,-12.7,5,3,1.1,darkStone);box(world,0,1.8,-13.28,2.3,3.1,.15,wood);
+for(let x of [-5,5]){cylinder(world,x,2,-14,.35,.35,4,gold,10);sphere(world,x,4.2,-14,.38,gold)}
+// courtyard cloisters and arches
+for(let side of [-1,1]){for(let i=-3;i<=3;i++){let x=i*4.4;box(world,x,2.5,side*22,.45,5,.55,stone);let arch=new THREE.Mesh(new THREE.TorusGeometry(2.0,.32,8,18,Math.PI),stone);arch.position.set(x,4.8,side*22);arch.rotation.z=Math.PI;arch.castShadow=true;world.add(arch)}box(world,0,.3,side*25,34,.25,6,path)}
+}
+function tree(x,z,s=1){let trunk=cylinder(world,x,s*1.8,z,.32*s,.48*s,s*3.6,wood,7);for(let i=0;i<3;i++){let c=cone(world,x+(Math.random()-.5)*.5*s,s*(4.0+i*1.15),z+(Math.random()-.5)*.5*s,s*(2.6-i*.35),s*3.3,mat(i===1?0x31583e:0x3e6948),8);c.rotation.y=Math.random()*3}}
+function lake(){const l=new THREE.Mesh(new THREE.CircleGeometry(18,48),water);l.rotation.x=-Math.PI/2;l.position.set(0,.12,-48);world.add(l);for(let i=0;i<12;i++){let a=i*Math.PI/6;let rock=sphere(world,Math.cos(a)*18,.25,-48+Math.sin(a)*18,1.2,stone);rock.scale.y=.55}}
+function grounds(){box(world,0,-.03,-31,95,.1,100,grass);let p=box(world,0,.02,-35,6,.08,64,path);p.rotation.y=.06;for(let i=0;i<55;i++){let x=(Math.random()-.5)*88,z=-20-Math.random()*72;if(Math.abs(x)<7&&z>-65)continue;tree(x,z,.65+Math.random()*.75)}lake();for(let i=0;i<9;i++){let x=-25+i*6;box(world,x,.5,-23,1.4,1,.8,wood);box(world,x,.98,-23,1.5,.15,.9,mat(0x85724e))}}
+function village(){box(world,0,0,-100,95,.12,65,path);for(let i=0;i<8;i++){let x=-32+i*9,z=-100+(i%2)*10;box(world,x,3,z,7,6,7,mat(i%2?0x806b54:0x70685e));let r=cone(world,x,7.2,z,5.5,3.5,roof,4);r.rotation.y=Math.PI/4;box(world,x,1.2,z-3.56,1.5,2.4,.15,wood);for(let q of [-2,2])box(world,x+q,3,z-3.58,1.2,1.2,.12,mat(0x8ba8a2,.3));}for(let i=0;i<12;i++)tree(-42+Math.random()*84,-125+Math.random()*35,.55)}
+function buildWorld(){ground();castle();grounds();village();for(let x of [-5,5]){let s=sphere(world,x,1.4,-8,.6,gold);s.scale.set(1,1.5,.6)}}
+buildWorld();
+const player=new THREE.Group();scene.add(player);
+const robe=mat(0x202d42),skin=mat(0xc99872),hair=mat(0x3a2921),scarf=mat(0x8c252c);
+cylinder(player,0,1.05,0,.48,.62,1.35,robe,10);sphere(player,0,2.05,0,.38,skin);sphere(player,0,2.32,-.02,.39,hair);box(player,0,1.75,.39,.12,.6,.08,scarf);
+const arms=[];for(let s of [-1,1]){let a=cylinder(player,s*.57,1.3,0,.15,.17,.95,robe,8);a.rotation.z=s*.22;arms.push(a)}
+let wand=box(player,.72,1.15,.4,.055,.055,.9,wood);wand.rotation.x=.25;
+player.position.set(0,0,7);
+const npcs=[];
+function npc(name,x,z,color,role){const g=new THREE.Group();scene.add(g);cylinder(g,0,.95,0,.4,.52,1.2,mat(color),9);sphere(g,0,1.8,0,.32,skin);sphere(g,0,2.03,-.03,.33,hair);let n={name,role,group:g,baseX:x,baseZ:z,phase:Math.random()*6,friend:false};g.position.set(x,0,z);npcs.push(n);return n}
+npc('Luna',-5,3,0x5d526f,'Estudante');npc('Cedrico',6,-3,0x315c50,'Estudante');npc('Professora McGonagall',0,-19,0x263f36,'Professora');
+const torchLights=[];for(let x of [-8,8]){let l=new THREE.PointLight(0xffa34b,1.4,13);l.position.set(x,3,-14);scene.add(l);torchLights.push(l);sphere(world,x,3,-14,.2,gold)}
+let yaw=0,pitch=.23,moveX=0,moveY=0,running=false,dialogOpen=false,health=100,hunger=92,thirst=90,energy=100,questStep=0,day=1,spellUntil=0;
+const msg=document.querySelector('#message');let msgTimer;
+function toast(t){msg.textContent=t;msg.style.opacity=1;clearTimeout(msgTimer);msgTimer=setTimeout(()=>msg.style.opacity=0,3200)}
+function openDialog(n){dialogOpen=true;document.querySelector('#speaker').textContent=n.name+' • '+n.role;let lines=n.name==='Luna'?'Olá! Você também está começando em Hogwarts? Ouvi dizer que há segredos escondidos perto do lago.':'Bem-vindo a Hogwarts. Há muito a aprender; explore com cuidado e não se esqueça de suas necessidades.';document.querySelector('#words').textContent=lines;document.querySelector('#dialog').style.display='block';n.friend=true;if(questStep===0){questStep=1;document.querySelector('#quest').textContent='Você conheceu um estudante. Agora pratique Lumos com o botão de feitiço.';toast('Nova amizade iniciada • Missão atualizada!')}}
+document.querySelector('#closeDialog').onclick=()=>{dialogOpen=false;document.querySelector('#dialog').style.display='none'};
+function interact(){let nearest=null,d=5;for(let n of npcs){let dist=n.group.position.distanceTo(player.position);if(dist<d){d=dist;nearest=n}}if(nearest)openDialog(nearest);else if(player.position.distanceTo(new THREE.Vector3(0,0,-14))<7){toast('O grande salão ainda guarda muitos segredos.');}else toast('Não há ninguém perto. Aproxime-se de um personagem para conversar.')}
+function cast(){lumos=!lumos;spellUntil=performance.now()+9000; if(lumos){let l=new THREE.PointLight(0xbdeaff,2.5,18);l.name='wandLight';player.add(l);l.position.set(.8,1.2,1.3);toast('LUMOS! A ponta da varinha está iluminada.');if(questStep===1){questStep=2;document.querySelector('#quest').textContent='Primeiro feitiço lançado! Explore o castelo e descubra seus arredores.';toast('Feitiço aprendido: Lumos • +25 galeões (recompensa demonstrativa)')}}else{let l=player.getObjectByName('wandLight');if(l)player.remove(l);toast('NOX • A luz se apagou.')}}
+function changeZone(z){zone=z;let p=z==='castle'?[0,0,7]:z==='grounds'?[0,0,-32]:[0,0,-100];player.position.set(...p);yaw=0;toast(z==='castle'?'Você voltou ao pátio de Hogwarts.':z==='grounds'?'Os jardins e o lago se abrem diante de você.':'Você chegou à vila de Hogsmeade.');}
+document.querySelectorAll('[data-zone]').forEach(b=>b.onclick=()=>changeZone(b.dataset.zone));
+document.querySelector('#talk').onclick=interact;document.querySelector('#spell').onclick=cast;document.querySelector('#eat').onclick=()=>{if(hunger>94){toast('Você não está com fome.');return}hunger=Math.min(100,hunger+32);toast('Você comeu um lanche. Fome recuperada.')};document.querySelector('#run').onpointerdown=()=>running=true;document.querySelector('#run').onpointerup=()=>running=false;document.querySelector('#run').onpointerleave=()=>running=false;
+const stick=document.querySelector('#stick'),nub=document.querySelector('#nub');let stickId=null;
+stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);joy(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)joy(e)});function joy(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.min(34,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);nub.style.left=(34+Math.cos(a)*len)+'px';nub.style.top=(34+Math.sin(a)*len)+'px';moveX=Math.cos(a)*len/34;moveY=Math.sin(a)*len/34}function resetJoy(){stickId=null;moveX=moveY=0;nub.style.left='34px';nub.style.top='34px'}stick.addEventListener('pointerup',resetJoy);stick.addEventListener('pointercancel',resetJoy);
+let drag=null;renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX<innerWidth*.34&&e.clientY>innerHeight*.55)return;drag={x:e.clientX,y:e.clientY,id:e.pointerId};renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(drag&&drag.id===e.pointerId){yaw-=(e.clientX-drag.x)*.005;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-drag.y)*.002,-.05,.7);drag.x=e.clientX;drag.y=e.clientY}});renderer.domElement.addEventListener('pointerup',()=>drag=null);
+document.querySelector('#begin').onclick=()=>{document.querySelector('#start').style.display='none';toast('Bem-vindo! Sua jornada em Hogwarts começou.');};
+function updateUI(){for(let [id,v] of [['health',health],['hunger',hunger],['thirst',thirst],['energy',energy]])document.querySelector('#'+id).style.width=v+'%';let h=Math.floor(worldClock),m=Math.floor((worldClock-h)*60);document.querySelector('#clock').textContent=(h>=6&&h<18?'☀️':'🌙')+' '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+' • Dia '+day+' • '+weather}
+let last=performance.now(),elapsed=0;
+function animate(now){requestAnimationFrame(animate);let dt=Math.min(.04,(now-last)/1000);last=now;elapsed+=dt;
+if(!dialogOpen){let speed=running?8.2:4.4;let forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));let right=new THREE.Vector3(forward.z,0,-forward.x);let v=forward.multiplyScalar(-moveY).add(right.multiplyScalar(moveX));if(v.lengthSq()>0){v.normalize();player.position.addScaledVector(v,speed*dt);player.rotation.y=Math.atan2(v.x,v.z)}}
+player.position.x=THREE.MathUtils.clamp(player.position.x,-48,48);player.position.z=THREE.MathUtils.clamp(player.position.z,-140,25);
+npcs.forEach((n,i)=>{n.phase+=dt;let tx=n.baseX+Math.sin(n.phase*.25)*1.8,tz=n.baseZ+Math.cos(n.phase*.3)*1.2;if(n.group.position.distanceTo(player.position)>2.8){n.group.position.x+=(tx-n.group.position.x)*dt*.22;n.group.position.z+=(tz-n.group.position.z)*dt*.22}else n.group.rotation.y=Math.atan2(player.position.x-n.group.position.x,player.position.z-n.group.position.z)});
+worldClock+=dt*.035;if(worldClock>=24){worldClock-=24;day++}hunger=Math.max(0,hunger-dt*.012);thirst=Math.max(0,thirst-dt*.018);energy=Math.max(0,energy-dt*.006);if(hunger<15||thirst<12)health=Math.max(0,health-dt*.08);
+let night=worldClock<6||worldClock>19;sun.intensity=night?.12:2.2;scene.background.set(night?0x101d31:0x91a9ae);scene.fog.color.set(night?0x101d31:0x91a9ae);torchLights.forEach(l=>l.intensity=night?2.8:0.5);
+camera.position.set(player.position.x-Math.sin(yaw)*9,player.position.y+4.3+pitch*5,player.position.z-Math.cos(yaw)*9);camera.lookAt(player.position.x,player.position.y+1.3,player.position.z);
+if(elapsed>1){elapsed=0;updateUI()}renderer.render(scene,camera)}
+requestAnimationFrame(animate);updateUI();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))});
+addEventListener('beforeunload',()=>localStorage.setItem('hogwarts-first-save',JSON.stringify({x:player.position.x,z:player.position.z,health,hunger,thirst,energy,worldClock,day,questStep,zone})));
+try{let s=JSON.parse(localStorage.getItem('hogwarts-first-save'));if(s){player.position.set(s.x||0,0,s.z||7);health=s.health??100;hunger=s.hunger??92;thirst=s.thirst??90;energy=s.energy??100;worldClock=s.worldClock??8;day=s.day??1;questStep=s.questStep??0;zone=s.zone||'castle';}}catch{}
+</script></body></html>
